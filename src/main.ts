@@ -254,19 +254,28 @@ function actualizar() {
 
 /** Rectángulos donde el mouse interactúa (el resto de la ventana deja pasar los clics). */
 function zonasActuales(t: { w: number; h: number }): Zona[] {
-  if (apariencia === "notch") return [{ x: (ANCHO_VENTANA - t.w) / 2, y: 0, ancho: t.w, alto: t.h }];
+  // Con Ajustes → Tamaño (zoom), la ventana mide lo mismo pero entra más contenido:
+  // se calcula en píxeles de la página y se convierte a píxeles de la ventana.
+  const z = ANCHO_VENTANA / (window.innerWidth || ANCHO_VENTANA);
+  return zonasPagina(t).map((r) => ({ x: r.x * z, y: r.y * z, ancho: r.ancho * z, alto: r.alto * z }));
+}
+
+function zonasPagina(t: { w: number; h: number }): Zona[] {
+  const ANCHO = window.innerWidth || ANCHO_VENTANA;
+  const ALTO = window.innerHeight || ALTO_FLOTANTE;
+  if (apariencia === "notch") return [{ x: (ANCHO - t.w) / 2, y: 0, ancho: t.w, alto: t.h }];
   const der = esquina.endsWith("der");
   const abajo = esquina.startsWith("abajo");
   const M = MARGEN_FLOTANTE;
   const P = TAM_MASCOTA;
-  const px = der ? ANCHO_VENTANA - M - P : M;
-  const py = abajo ? ALTO_FLOTANTE - M - P : M;
+  const px = der ? ANCHO - M - P : M;
+  const py = abajo ? ALTO - M - P : M;
   const zonas: Zona[] = [{ x: px, y: py, ancho: P, alto: P }];
   // Al asomarse aparecen las caritas al lado de la mascota.
   if (modo === "hover") zonas.push({ x: der ? px - 8 - 60 : px + P + 8, y: py + P / 2 - 26, ancho: 60, alto: 52 });
   // Globo o panel: encima de la mascota (si está abajo) o debajo (si está arriba).
   if (modo !== "compacta" && modo !== "hover") {
-    zonas.push({ x: der ? ANCHO_VENTANA - M - t.w : M, y: abajo ? py - 12 - t.h : py + P + 12, ancho: t.w, alto: t.h });
+    zonas.push({ x: der ? ANCHO - M - t.w : M, y: abajo ? py - 12 - t.h : py + P + 12, ancho: t.w, alto: t.h });
   }
   return zonas;
 }
@@ -1685,6 +1694,12 @@ getCurrentWebview().onDragDropEvent(({ payload }) => {
       abrir("bandeja"); // con foco: un clic fuera vuelve a cerrar
     }, 1500);
   }
+});
+
+// Al cambiar el tamaño (zoom) cambia la medida de la página: volver a mandar las zonas.
+window.addEventListener("resize", () => {
+  zonaPendiente = true;
+  actualizar();
 });
 
 // ══ Eventos desde Rust ═════════════════════════════════════════

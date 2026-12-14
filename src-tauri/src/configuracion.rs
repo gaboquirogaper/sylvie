@@ -31,7 +31,12 @@ pub struct Ajustes {
     pub youtube: bool,
     /// Mostrar las reservas de contentBoard (se leen con el conector de Claude).
     pub contentboard: bool,
+    /// Tamaño de Sylvie en % (70 a 100). En Windows empieza más chica: la pantalla suele tener zoom.
+    pub tamano: u32,
 }
+
+/// Tamaño inicial: 100 % en Mac; 80 % en Windows.
+pub const TAMANO_INICIAL: u32 = if cfg!(windows) { 80 } else { 100 };
 
 pub const ESQUINAS: [&str; 4] = ["abajo-der", "abajo-izq", "arriba-der", "arriba-izq"];
 
@@ -45,6 +50,7 @@ impl Default for Ajustes {
             esquina: "abajo-der".into(),
             youtube: true,
             contentboard: false,
+            tamano: TAMANO_INICIAL,
         }
     }
 }
@@ -192,6 +198,7 @@ pub fn guardar_ajustes(app: AppHandle, ajustes: Ajustes) -> Result<Ajustes, Stri
         },
         youtube: ajustes.youtube,
         contentboard: ajustes.contentboard,
+        tamano: ajustes.tamano.clamp(70, 100),
     };
     crate::navegador::fijar_activo(ajustes.youtube);
     let antes = leer(&app);
@@ -199,6 +206,9 @@ pub fn guardar_ajustes(app: AppHandle, ajustes: Ajustes) -> Result<Ajustes, Stri
     let _ = app.emit("ajustes-cambiados", ());
     if antes.apariencia != ajustes.apariencia || antes.esquina != ajustes.esquina {
         crate::notch::aplicar_apariencia(&app);
+    }
+    if antes.tamano != ajustes.tamano {
+        crate::notch::aplicar_tamano(&app, ajustes.tamano);
     }
     // Revisar enseguida con la configuración nueva (y fijar el punto de partida de bases nuevas).
     app.state::<EstadoAvisos>().revisar_ya();

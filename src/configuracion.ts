@@ -13,6 +13,7 @@ type Ajustes = {
   claude_apps: string[];
   apariencia: "notch" | "flotante";
   esquina: string;
+  tamano: number;
 };
 type EstadoApp = { id: string; conectada: boolean };
 type Conector = { nombre: string; prefijo: string; estado: string; conectado: boolean; permitido: boolean };
@@ -166,7 +167,9 @@ const APPS: AppConexion[] = [
     nombre: "Música",
     letra: "♪",
     color: "#6fd6a0",
-    detalle: "Spotify y Apple Music se detectan solos en tu Mac. YouTube y YouTube Music, en tu navegador.",
+    detalle: navigator.userAgent.includes("Windows")
+      ? "Lo que suena en tu PC se detecta solo: Spotify, YouTube, YouTube Music y cualquier app que aparezca en los controles de volumen de Windows."
+      : "Spotify y Apple Music se detectan solos en tu Mac. YouTube y YouTube Music, en tu navegador.",
     automatica: true,
     abrir: "musica",
   },
@@ -228,7 +231,7 @@ async function ocupado<T>(botones: HTMLButtonElement[], tarea: () => Promise<T>)
 }
 
 // ══ Estado ══════════════════════════════════════════════════════
-let ajustes: Ajustes = { youtube: true, intervalo_minutos: 5, bases: [], claude_apps: [], apariencia: "notch", esquina: "abajo-der" };
+let ajustes: Ajustes = { youtube: true, intervalo_minutos: 5, bases: [], claude_apps: [], apariencia: "notch", esquina: "abajo-der", tamano: 100 };
 let conexiones: Record<string, boolean> = {};
 let appAbierta: string | null = null; // tarjeta de conexión desplegada
 let basesVisibles: BaseDatos[] | null = null;
@@ -310,7 +313,20 @@ function dibujarApariencia() {
     b.setAttribute("aria-checked", String(activa));
   });
   $("#fila-esquina").hidden = ajustes.apariencia !== "flotante";
+  document.querySelectorAll<HTMLButtonElement>("[data-tamano]").forEach((b) => {
+    const activa = Number(b.dataset.tamano) === ajustes.tamano;
+    b.classList.toggle("activa", activa);
+    b.setAttribute("aria-checked", String(activa));
+  });
 }
+
+document.querySelectorAll<HTMLButtonElement>("[data-tamano]").forEach((b) => {
+  b.addEventListener("click", () => {
+    ajustes.tamano = Number(b.dataset.tamano);
+    dibujarApariencia();
+    guardarAjustes(mensajeGeneral);
+  });
+});
 
 document.querySelectorAll<HTMLButtonElement>("[data-apariencia]").forEach((b) => {
   b.addEventListener("click", () => {

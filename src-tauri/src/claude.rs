@@ -75,7 +75,24 @@ pub fn ruta_claude() -> PathBuf {
             }
         }
     }
+    // Windows: instalado con npm (%APPDATA%\npm\claude.cmd).
+    #[cfg(windows)]
+    if let Some(datos) = std::env::var_os("APPDATA") {
+        let ruta = PathBuf::from(datos).join("npm").join("claude.cmd");
+        if ruta.exists() {
+            return ruta;
+        }
+    }
     PathBuf::from("claude")
+}
+
+/// Prepara el comando de Claude Code. En Windows, sin abrir una ventana negra de consola.
+pub fn comando_claude() -> Command {
+    #[allow(unused_mut)]
+    let mut comando = Command::new(ruta_claude());
+    #[cfg(windows)]
+    comando.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    comando
 }
 
 /// Nombre legible de un conector: "mcp__claude_ai_Google_Calendar" → "Google Calendar".
@@ -276,7 +293,7 @@ async fn ejecutar(app: &AppHandle, texto: &str, adjuntos: &[String]) -> Result<S
     progreso(app, "paso", "Despertando a Claude Code…");
 
     // --allowedTools recibe una lista: cada conector va como un valor aparte (al final del comando).
-    let mut hijo = Command::new(ruta_claude())
+    let mut hijo = comando_claude()
         .arg("-p")
         .arg(preparar_pedido(texto, &apps, adjuntos))
         .args(["--output-format", "stream-json", "--verbose", "--allowedTools"])
@@ -289,7 +306,7 @@ async fn ejecutar(app: &AppHandle, texto: &str, adjuntos: &[String]) -> Result<S
         .spawn()
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
-                "No encontré Claude Code en ~/.local/bin/claude. ¿Está instalado?".to_string()
+                "No encontré Claude Code en tu compu. ¿Está instalado? (claude.com/claude-code)".to_string()
             } else {
                 format!("No pude iniciar Claude Code: {e}")
             }

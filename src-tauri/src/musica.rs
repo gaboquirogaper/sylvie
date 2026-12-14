@@ -6,7 +6,7 @@
 //! - Portada: Spotify da un enlace (se descarga la imagen); Apple Music entrega la imagen
 //!   directamente. En ambos casos se convierte a "data URL" para la interfaz.
 //! - Favorito: Apple Music por AppleScript; Spotify con su API web (spotify.rs), si lo conectas.
-//! - En Windows se hará en la fase 8 con la función oficial de Windows (SMTC).
+//! - En Windows: la función oficial de Windows para lo que suena (ver musica_windows.rs).
 
 use std::{sync::Mutex, thread, time::Duration};
 
@@ -124,7 +124,12 @@ fn actual() -> Option<Cancion> {
     todas.iter().find(|c| c.reproduciendo).cloned().or_else(|| todas.into_iter().next())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+fn actual() -> Option<Cancion> {
+    crate::musica_windows::actual()
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
 fn actual() -> Option<Cancion> {
     None
 }
@@ -148,7 +153,7 @@ pub fn iniciar(app: AppHandle) {
 
 // ── Portada ─────────────────────────────────────────────────────
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 fn a_data_url(bytes: &[u8]) -> Option<String> {
     use base64::Engine;
     if bytes.len() < 16 {
@@ -210,7 +215,13 @@ async fn descargar_portada(app: &AppHandle, cancion: &Cancion) -> Option<String>
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+async fn descargar_portada(_app: &AppHandle, _cancion: &Cancion) -> Option<String> {
+    let bytes = tauri::async_runtime::spawn_blocking(crate::musica_windows::portada).await.ok().flatten()?;
+    a_data_url(&bytes)
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
 async fn descargar_portada(_app: &AppHandle, _cancion: &Cancion) -> Option<String> {
     None
 }
@@ -251,6 +262,15 @@ pub async fn portada_musica(app: AppHandle, clave: String) -> Option<String> {
 /// accion: "alternar" (play/pausa), "siguiente" o "anterior".
 #[tauri::command]
 pub async fn controlar_musica(app_musica: String, accion: String) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let _ = app_musica;
+        return tauri::async_runtime::spawn_blocking(move || crate::musica_windows::controlar(&accion))
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(windows))]
+    {
     if app_musica.starts_with("YouTube") {
         return tauri::async_runtime::spawn_blocking(move || crate::navegador::controlar(&accion))
             .await
@@ -264,11 +284,21 @@ pub async fn controlar_musica(app_musica: String, accion: String) -> Result<(), 
         _ => return Err("Acción desconocida.".into()),
     };
     ejecutar(format!("tell application \"{aplicacion}\" to {orden}"), &app_musica).await
+    }
 }
 
 /// Mueve la canción a un segundo concreto (la barra de progreso).
 #[tauri::command]
 pub async fn mover_musica(app_musica: String, segundos: f64) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let _ = app_musica;
+        return tauri::async_runtime::spawn_blocking(move || crate::musica_windows::mover(segundos))
+            .await
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(windows))]
+    {
     if app_musica.starts_with("YouTube") {
         return tauri::async_runtime::spawn_blocking(move || crate::navegador::mover(segundos))
             .await
@@ -277,6 +307,7 @@ pub async fn mover_musica(app_musica: String, segundos: f64) -> Result<(), Strin
     let aplicacion = nombre_app(&app_musica)?;
     let segundos = segundos.max(0.0).round() as u64;
     ejecutar(format!("tell application \"{aplicacion}\" to set player position to {segundos}"), &app_musica).await
+    }
 }
 
 /// ¿La canción actual está en favoritos? Con `cambiar`, la agrega o la quita.

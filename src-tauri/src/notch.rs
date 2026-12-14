@@ -207,13 +207,23 @@ fn ajustes_macos(ventana: &WebviewWindow) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Achica o agranda todo lo que se ve (como el zoom de un navegador). La interfaz
+/// recalcula sola dónde está la píldora, así que el mouse sigue funcionando.
+pub fn aplicar_tamano(app: &AppHandle, tamano: u32) {
+    if let Some(ventana) = app.get_webview_window(ETIQUETA) {
+        let _ = ventana.set_zoom(f64::from(tamano.clamp(70, 100)) / 100.0);
+    }
+}
+
 /// Prepara y muestra la ventana del notch al arrancar.
 pub fn iniciar(app: &AppHandle) -> tauri::Result<()> {
     let ventana = app
         .get_webview_window(ETIQUETA)
         .expect("Falta la ventana 'notch' en tauri.conf.json");
 
-    ubicar(&ventana, &configuracion::leer(app))?;
+    let ajustes = configuracion::leer(app);
+    ubicar(&ventana, &ajustes)?;
+    aplicar_tamano(app, ajustes.tamano);
     // Al inicio, los clics atraviesan la ventana; el vigilante los activa sobre la píldora.
     ventana.set_ignore_cursor_events(true)?;
 

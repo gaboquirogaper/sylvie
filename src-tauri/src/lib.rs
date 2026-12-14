@@ -28,6 +28,8 @@ mod configuracion;
 mod integraciones;
 mod llamadas;
 mod musica;
+#[cfg(windows)]
+mod musica_windows;
 mod navegador;
 mod notch;
 mod notion;

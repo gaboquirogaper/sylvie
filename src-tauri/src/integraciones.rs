@@ -493,7 +493,7 @@ pub async fn buscar_conector(app: &AppHandle, coincide: impl Fn(&str) -> bool) -
 async fn salida_mcp_list(app: &AppHandle) -> Result<String, String> {
     let carpeta = configuracion::ruta(app, "espacio-claude")?;
     std::fs::create_dir_all(&carpeta).map_err(|e| e.to_string())?;
-    let hijo = tokio::process::Command::new(claude::ruta_claude())
+    let hijo = claude::comando_claude()
         .args(["mcp", "list"])
         .current_dir(&carpeta)
         .stdin(Stdio::null())

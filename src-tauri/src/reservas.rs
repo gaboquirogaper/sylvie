@@ -181,7 +181,7 @@ fn resultado_de_herramienta(salida: &str, herramienta: &str) -> Option<String> {
 async fn ejecutar_claude(app: &AppHandle, herramienta: &str, con_modelo: bool) -> Result<String, String> {
     let carpeta = configuracion::ruta(app, "espacio-claude")?;
     std::fs::create_dir_all(&carpeta).map_err(|e| e.to_string())?;
-    let mut comando = tokio::process::Command::new(claude::ruta_claude());
+    let mut comando = claude::comando_claude();
     comando
         .arg("-p")
         .arg(format!(
