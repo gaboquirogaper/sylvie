@@ -50,7 +50,7 @@ impl Compartido {
     pub fn nuevo() -> Self {
         Compartido(Mutex::new(EstadoCursor {
             // Zona inicial = estado "escondida" (se corrige apenas carga la interfaz).
-            zonas: vec![Zona { x: 228.0, y: 0.0, ancho: 304.0, alto: 34.0 }],
+            zonas: vec![Zona { x: 290.0, y: 0.0, ancho: 180.0, alto: 32.0 }],
             ultimo: None,
         }))
     }

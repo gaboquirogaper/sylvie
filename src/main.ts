@@ -40,7 +40,7 @@ const TAM_MASCOTA = 96;
 type Esquina = "abajo-der" | "abajo-izq" | "arriba-der" | "arriba-izq";
 type Zona = { x: number; y: number; ancho: number; alto: number };
 const TAMANOS: Record<Modo, { w: number; h: number; r: number }> = {
-  compacta: { w: 304, h: 34, r: 14 },
+  compacta: { w: 180, h: 32, r: 10 }, // en reposo: se esconde detrás del notch de verdad; aparece al pasar el mouse
   hover: { w: 348, h: 40, r: 18 },
   abierta: { w: 720, h: 284, r: 30 },
   toast: { w: 580, h: 128, r: 28 },
@@ -48,10 +48,10 @@ const TAMANOS: Record<Modo, { w: number; h: number; r: number }> = {
   aturdida: { w: 580, h: 128, r: 28 },
   comer: { w: 520, h: 132, r: 28 },
 };
-const ESPERA_SALIDA_MS = 250;
-const DURACION_TOAST_MS = 5000;
-const DURACION_BIENVENIDA_MS = 4500;
-const DURACION_FELIZ_MS = 6000;
+const ESPERA_SALIDA_MS = 120;
+const DURACION_TOAST_MS = 3500;
+const DURACION_BIENVENIDA_MS = 3000;
+const DURACION_FELIZ_MS = 3000;
 const DORMIR_TRAS_SEG = 5 * 60; // 5 minutos sin tocar la Mac
 const MAX_AVISOS = 30;
 const GRACIA_BANDEJA_MS = 12_000; // con la Bandeja abierta: tiempo para ir al Finder y volver arrastrando
@@ -314,7 +314,7 @@ function mostrarToast(tipo: Exclude<Toast, null>, ms = DURACION_TOAST_MS) {
   if (tipo === "aturdida") return;
   const vencer = () => {
     if (toast !== tipo) return;
-    if (mouseDentro) tToast = window.setTimeout(vencer, 1500); // no se va mientras lo usas
+    if (mouseDentro) tToast = window.setTimeout(vencer, 1000); // no se va mientras lo usas
     else {
       toast = null;
       actualizar();
@@ -1334,7 +1334,7 @@ function terminarPedido(ok: boolean, resultado: string) {
   $("#cancelar-pedido").hidden = true;
   dibujarPasos();
   cargarHistorial();
-  if (!abierta) mostrarToast("listo", 6000);
+  if (!abierta) mostrarToast("listo", 4000);
   actualizar();
 }
 
