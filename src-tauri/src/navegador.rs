@@ -234,6 +234,29 @@ pub fn mover(segundos: f64) -> Result<(), String> {
     ejecutar_con_aviso(&js)
 }
 
+/// Volumen de YouTube (0 a 100) y si está silenciado. None = no hay YouTube o falta el permiso.
+#[cfg(target_os = "macos")]
+pub fn volumen() -> Option<(u8, bool)> {
+    let fuente = FUENTE.lock().unwrap().clone()?;
+    if !abierto(fuente.navegador) {
+        return None;
+    }
+    let texto = ejecutar_en(
+        &fuente,
+        "(function(){var v=document.querySelector('video');return v?Math.round(v.volume*100)+','+(v.muted?1:0):'';})()",
+    )?;
+    let (v, m) = texto.trim().split_once(',')?;
+    Some((v.parse().ok()?, m == "1"))
+}
+
+#[cfg(target_os = "macos")]
+pub fn fijar_volumen(v: u8, silencio: bool) -> Result<(), String> {
+    let js = format!(
+        "(function(){{var p=document.getElementById('movie_player');if(p&&p.setVolume){{p.setVolume({v});if({silencio}){{p.mute();}}else{{p.unMute();}}}}else{{var v=document.querySelector('video');if(v){{v.volume={v}/100;v.muted={silencio};}}}}return 'ok';}})()"
+    );
+    ejecutar_con_aviso(&js)
+}
+
 #[cfg(target_os = "macos")]
 fn ejecutar_con_aviso(js: &str) -> Result<(), String> {
     let fuente = FUENTE.lock().unwrap().clone().ok_or("No encontré YouTube abierto.")?;

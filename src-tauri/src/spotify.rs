@@ -333,3 +333,41 @@ pub async fn favorito(id: &str, cambiar: bool) -> Result<Option<bool>, String> {
     api(&token, metodo, [format!("/me/library?uris={uri}"), format!("/me/tracks?ids={id}")]).await?;
     Ok(Some(!guardada))
 }
+
+/// Canción ya buscada: (título|artista, id). Evita buscar de nuevo la misma canción.
+static ULTIMA_BUSQUEDA: Mutex<Option<(String, String)>> = Mutex::new(None);
+
+/// En Windows no se puede preguntar a Spotify qué canción suena por su ID: la buscamos
+/// por título y artista en el catálogo de Spotify. None = no la encontró o no está conectado.
+pub async fn buscar_id(titulo: &str, artista: &str) -> Result<Option<String>, String> {
+    let clave = format!("{titulo}|{artista}");
+    if let Some((c, id)) = ULTIMA_BUSQUEDA.lock().unwrap().clone() {
+        if c == clave {
+            return Ok(Some(id));
+        }
+    }
+    let Some(token) = acceso().await? else { return Ok(None) };
+    let primer_artista = artista.split(',').next().unwrap_or("").trim();
+    let consulta = if primer_artista.is_empty() {
+        format!("track:{titulo}")
+    } else {
+        format!("track:{titulo} artist:{primer_artista}")
+    };
+    let r = cliente_http()?
+        .get(format!("{API}/search"))
+        .bearer_auth(&token)
+        .query(&[("q", consulta.as_str()), ("type", "track"), ("limit", "5")])
+        .send()
+        .await
+        .map_err(|e| format!("No pude conectarme a Spotify. ¿Hay internet? ({e})"))?;
+    if !r.status().is_success() {
+        return Ok(None);
+    }
+    let v: Value = r.json().await.unwrap_or(Value::Null);
+    let pistas = v["tracks"]["items"].as_array().cloned().unwrap_or_default();
+    let mismo_nombre = |p: &&Value| p["name"].as_str().map(|n| n.eq_ignore_ascii_case(titulo.trim())).unwrap_or(false);
+    let elegida = pistas.iter().find(mismo_nombre).or(pistas.first());
+    let Some(id) = elegida.and_then(|p| p["id"].as_str()).map(String::from) else { return Ok(None) };
+    *ULTIMA_BUSQUEDA.lock().unwrap() = Some((clave, id.clone()));
+    Ok(Some(id))
+}

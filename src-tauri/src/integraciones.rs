@@ -568,6 +568,7 @@ fn corriendo(proceso: &str) -> bool {
 pub fn abrir_app(app: AppHandle, cual: String) -> Result<(), String> {
     let web = match cual.as_str() {
         "notion" => "https://www.notion.so",
+        "discord" => "https://discord.com/app",
         "musica" => "https://open.spotify.com",
         "calendario" => "https://calendar.google.com",
         "clickup" => "https://app.clickup.com",
@@ -587,6 +588,7 @@ pub fn abrir_app(app: AppHandle, cual: String) -> Result<(), String> {
             "asana" => abrir_en_mac("com.electron.asana"),
             "trello" => abrir_en_mac("com.atlassian.trello"),
             "notion-calendar" => abrir_en_mac("com.cron.electron"),
+            "discord" => abrir_en_mac("com.hnc.Discord"),
             // Música: la que está sonando; si ninguna, Spotify y si no, Música.
             "musica" => {
                 if corriendo("Spotify") {
@@ -602,6 +604,12 @@ pub fn abrir_app(app: AppHandle, cual: String) -> Result<(), String> {
         if abierta {
             return Ok(());
         }
+    }
+
+    // Windows: Discord registra su propio enlace; si no está instalado, se abre la web.
+    #[cfg(windows)]
+    if cual == "discord" && app.opener().open_url("discord://", None::<&str>).is_ok() {
+        return Ok(());
     }
 
     app.opener()

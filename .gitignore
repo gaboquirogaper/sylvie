@@ -32,3 +32,4 @@ Claude outputs/
 __pycache__/
 *.bundle
 .prev-*.patch
+.prev-*.tgz

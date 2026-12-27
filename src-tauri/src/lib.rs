@@ -16,17 +16,24 @@
 //! - planner        → Microsoft Planner (inicio de sesión con código)
 //! - spotify        → corazón de Spotify («Tus me gusta») con la API web oficial
 //! - navegador      → YouTube / YouTube Music en Chrome, Brave, Edge y Safari
-//! - llamadas       → indicador «en llamada» (Zoom, Teams, Google Meet)
+//! - llamadas       → indicador «en llamada» (Zoom, Teams, Google Meet, Discord)
+//! - grabadora      → grabar voz, grabar pantalla y capturas
+//! - mezclador      → volumen general, micrófono y apps
+//! - portapapeles   → historial de lo copiado (solo en memoria)
 
 mod archivos;
+#[cfg(windows)]
+mod audio_windows;
 mod avisos;
 mod bandeja;
 mod calendario;
 mod claves_publicas;
 mod claude;
 mod configuracion;
+mod grabadora;
 mod integraciones;
 mod llamadas;
+mod mezclador;
 mod musica;
 #[cfg(windows)]
 mod musica_windows;
@@ -34,6 +41,7 @@ mod navegador;
 mod notch;
 mod notion;
 mod planner;
+mod portapapeles;
 mod reservas;
 mod secretos;
 mod sistema;
@@ -105,6 +113,22 @@ pub fn run() {
             planner::planner_cancelar,
             spotify::spotify_iniciar,
             spotify::spotify_cancelar,
+            grabadora::grabacion_actual,
+            grabadora::grabar_voz_iniciar,
+            grabadora::grabar_pantalla_iniciar,
+            grabadora::grabar_pausar,
+            grabadora::grabar_detener,
+            grabadora::capturar,
+            mezclador::mezclador,
+            mezclador::mezclador_volumen,
+            mezclador::mezclador_silenciar,
+            mezclador::microfono_estado,
+            portapapeles::portapapeles_lista,
+            portapapeles::portapapeles_activar,
+            portapapeles::portapapeles_copiar,
+            portapapeles::portapapeles_fijar,
+            portapapeles::portapapeles_borrar,
+            portapapeles::copiar_archivos,
         ])
         .setup(|app| {
             // En Mac: sin ícono en el Dock; Sylvie vive en la barra de menú.
@@ -117,9 +141,17 @@ pub fn run() {
             navegador::fijar_activo(configuracion::leer(app.handle()).youtube);
             musica::iniciar(app.handle().clone());
             llamadas::iniciar(app.handle().clone());
+            portapapeles::iniciar(app.handle().clone());
             sistema::escuchar_desbloqueo(app.handle().clone());
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("Error al iniciar Sylvie");
+        .build(tauri::generate_context!())
+        .expect("Error al iniciar Sylvie")
+        .run(|_app, evento| {
+            // Al cerrar Sylvie: guardar lo que se grababa y que el micrófono no se quede silenciado.
+            if let tauri::RunEvent::Exit = evento {
+                grabadora::al_salir();
+                mezclador::soltar_microfono();
+            }
+        });
 }

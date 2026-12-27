@@ -8,5 +8,8 @@
   <!-- Texto del permiso que macOS muestra al leer/controlar Spotify o Música -->
   <key>NSAppleEventsUsageDescription</key>
   <string>Sylvie muestra la canción que suena y te deja pausarla o pasarla desde el notch.</string>
+  <!-- Permiso del micrófono: solo para grabar notas de voz o la pantalla con tu voz -->
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Sylvie usa el micrófono solo cuando tú grabas una nota de voz o la pantalla con tu voz.</string>
 </dict>
 </plist>

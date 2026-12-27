@@ -89,7 +89,10 @@ body[data-modo="hover"] .capa.compacta { padding: 0 10px 0 12px; }
 /* En reposo (notch): Sylvie queda escondida detrás del notch de la Mac y solo aparece al pasar el mouse.
    Excepciones: durante una llamada se sigue viendo el cronómetro. */
 #capa-compacta { transition: opacity 0.2s ease; }
-body:not(.flotante):not(.en-llamada-activa)[data-modo="compacta"] #capa-compacta { opacity: 0; }
+body:not(.en-windows):not(.flotante):not(.en-llamada-activa):not(.vivo-activo)[data-modo="compacta"] #capa-compacta { opacity: 0; animation: none; }
+/* Windows no tiene notch que la tape: en reposo se ve solo Sylvie, chiquita y centrada. */
+body.en-windows:not(.flotante):not(.en-llamada-activa):not(.vivo-activo)[data-modo="compacta"] #capa-compacta { justify-content: center; }
+body.en-windows:not(.flotante)[data-modo="compacta"] #capa-compacta .caritas { display: none; }
 body:not(.flotante)[data-modo="compacta"] #notch .oreja { opacity: 0; }
 /* Iconitos de cada app (src/iconos.ts). Grises en reposo, de su color cuando hay actividad. */
 .caritas { display: grid; grid-template-columns: repeat(2, 14px); gap: 2px 3px; }
@@ -193,6 +196,7 @@ body.comiendo #sin-bandeja, body.comiendo #lista-bandeja, body.comiendo #accione
 /* 3 columnas: el centro (ancho del notch real + margen) queda vacío para que nada quede tapado */
 .barra-sup { height: 36px; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) var(--hueco-notch, 230px) minmax(0, 1fr); align-items: center; }
 .grupo { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.grupo.izq { gap: 3px; }
 .grupo.der { justify-content: flex-end; }
 .mascota-btn { width: 32px; height: 32px; margin-right: 4px; }
 .pastilla { height: 30px; padding: 0 12px; border-radius: 15px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--tenue); }
@@ -202,7 +206,7 @@ body.comiendo #sin-bandeja, body.comiendo #lista-bandeja, body.comiendo #accione
 /* Solo la pestaña activa muestra su nombre: así caben a los lados del notch */
 .pastilla[data-pestana] > span { display: none; }
 .pastilla[data-pestana].activa > span { display: inline; }
-.pastilla[data-pestana] { padding: 0 9px; }
+.pastilla[data-pestana] { padding: 0 7px; }
 .pastilla[data-pestana].activa { padding: 0 12px; }
 .contador { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #8fb8ff; color: #0b0b0f; font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 .pastilla.icono { width: 32px; padding: 0; justify-content: center; }
@@ -483,3 +487,119 @@ body.en-llamada-activa .barra-sup .en-llamada { display: inline-flex; }
 /* Mascota flotante: pastillita debajo de Sylvie */
 #flotante .en-llamada { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); background: #2a1210; border: 1px solid #5a2620; }
 body.en-llamada-activa #flotante .en-llamada { display: inline-flex; }
+
+/* ══ Útiles: grabar, enfoque, copiado, volumen y llamada ════════ */
+.utiles { display: grid; grid-template-columns: 118px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 10px; }
+.riel { display: flex; flex-direction: column; gap: 3px; justify-content: space-between; }
+.riel button, .accion, .chips button, .boton-pri, .enlace-btn, .copia button, .canal-mudo, .boton-mic, .vivo { border: 0; margin: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.riel button { flex: 1; display: flex; align-items: center; gap: 9px; padding: 0 10px; border-radius: 12px; font-size: 12.5px; font-weight: 600; color: var(--tenue); text-align: left; }
+.riel button:hover { background: #17181d; color: var(--suave); }
+.riel button.activo { background: #17251f; color: var(--acento); }
+.relleno { fill: currentColor; stroke: none; }
+.tarjeta.util { display: flex; padding: 14px 16px; }
+.util-caja { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.util-caja.centrado { align-items: center; justify-content: center; }
+.util-caja.centrado .vacio { margin: 0 0 8px; }
+.fila-entre { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; }
+.pie-util { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; min-height: 30px; }
+.pie-util .fila-der, .fila-entre .fila-der { margin: 0 0 0 auto; gap: 8px; }
+.cifra { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.cifra.grande { font-size: 40px; line-height: 1; }
+.boton-pri { height: 30px; padding: 0 16px; border-radius: 10px; background: var(--acento); color: var(--acento-texto); font-size: 12px; font-weight: 700; flex: none; }
+.boton-pri:hover { background: #97ebc6; }
+.boton-sec { background: none; cursor: pointer; }
+.boton-sec.peligro { color: var(--error); border-color: #5a2620; }
+.enlace-btn { padding: 4px 2px; font-size: 11.5px; font-weight: 600; color: var(--tenue); }
+.enlace-btn:hover { color: var(--texto); }
+.util button:focus-visible, .riel button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+.acciones-grabar { flex: 1; display: flex; gap: 8px; align-items: stretch; min-height: 0; }
+.accion { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; border-radius: 16px; background: #1a1b21; font-size: 12px; font-weight: 600; color: var(--suave); transition: background 0.2s ease, color 0.2s ease; }
+.accion svg { width: 26px; height: 26px; stroke-width: 1.7; }
+.accion.voz { background: #17251f; color: var(--acento); }
+.accion.video { background: #2a1917; color: #ff9d8f; }
+.accion:hover { background: #26272f; color: var(--texto); }
+.accion.voz:hover { background: #1f352c; color: #a5f0d0; }
+.accion.video:hover { background: #3b2320; color: #ffb9ae; }
+.accion:active { transform: scale(0.97); }
+.raya { width: 1px; margin: 14px 2px; background: var(--borde2); }
+body.en-windows .solo-mac, body:not(.en-windows) .solo-win { display: none !important; }
+
+.interruptor { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--suave); cursor: pointer; white-space: nowrap; }
+.interruptor input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.interruptor i { position: relative; width: 28px; height: 16px; border-radius: 8px; background: #34353f; transition: background 0.2s ease; flex: none; }
+.interruptor i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #d6d7de; transition: transform 0.2s ease; }
+.interruptor input:checked + i { background: var(--acento); }
+.interruptor input:checked + i::after { transform: translateX(12px); background: var(--acento-texto); }
+.interruptor input:focus-visible + i { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+.enredadera { width: 500px; max-width: 100%; height: 84px; align-self: center; }
+
+.util-caja.enfoque { flex-direction: row; gap: 22px; }
+.planta { width: 144px; height: 144px; flex: none; align-self: center; image-rendering: pixelated; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { height: 26px; padding: 0 11px; border-radius: 13px; background: #1f2028; font-size: 11.5px; font-weight: 600; color: var(--suave); }
+.chips button:hover { background: #2a2b34; }
+.chips button.activo { background: var(--acento); color: var(--acento-texto); }
+#enfoque-minutos { margin-top: 4px; }
+.opciones-enfoque { display: flex; gap: 14px; }
+
+.lista.copias, .lista.canales { flex: 1; min-height: 0; max-height: none; }
+.copia { display: flex; align-items: center; gap: 2px; border-radius: 10px; }
+.copia:hover, .copia.hecho { background: #1b1c22; }
+.lista .copia-ir { flex: 1; min-width: 0; padding: 5px 6px; gap: 10px; }
+.lista .copia-ir:hover { background: none; }
+.copia-ico { width: 28px; height: 24px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--tenue); }
+.copia-ico img { max-width: 28px; max-height: 24px; border-radius: 4px; }
+.copia-texto { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.copia .t-mini { flex: none; }
+.copia.hecho .t-mini:last-child { color: var(--acento); }
+.lista .copia-btn { width: 24px; height: 24px; flex: none; padding: 0; justify-content: center; border-radius: 7px; color: var(--tenue); opacity: 0; font-size: 15px; }
+.copia-btn svg { width: 14px; height: 14px; }
+.copia:hover .copia-btn, .copia-btn:focus-visible, .copia.fija .alfiler { opacity: 1; }
+.copia.fija .alfiler { color: var(--acento); }
+.lista .copia-btn:hover { background: #2a2b34; color: var(--texto); }
+
+.canales { display: flex; flex-direction: column; gap: 4px; }
+.canal { display: flex; align-items: center; gap: 10px; height: 32px; flex: none; }
+.lista .canal-mudo { width: 30px; height: 30px; flex: none; padding: 0; justify-content: center; border-radius: 9px; color: var(--suave); }
+.canal-nombre { width: 92px; flex: none; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.canal-num { width: 28px; flex: none; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--tenue); }
+/* El volumen es un tallo: lo lleno en verde y una hojita como manija */
+.tallo { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 22px; margin: 0; background: linear-gradient(to right, var(--acento) var(--p), #2a2b33 var(--p)) center / 100% 4px no-repeat; outline: none; cursor: pointer; }
+.tallo::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; background: #d9f7ea; border-radius: 2px 14px 2px 14px; transform: rotate(-8deg); }
+.tallo:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--tarjeta), 0 0 0 4px var(--acento); }
+.canal.mudo .canal-mudo { color: var(--error); }
+.canal.mudo .tallo { filter: grayscale(1) brightness(0.7); }
+
+.boton-mic { flex: 1; max-height: 84px; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 16px; background: #17251f; color: var(--acento); font-size: 15px; font-weight: 700; }
+.boton-mic svg { width: 24px; height: 24px; }
+.boton-mic:hover { background: #1f352c; }
+.boton-mic.mudo { background: #2a1210; color: #ff8a80; }
+.boton-mic:disabled { background: #1a1b21; color: var(--tenue); cursor: default; }
+.util .punto-rojo { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; background: #ff453a; vertical-align: 2px; }
+.proxima { display: flex; align-items: center; gap: 12px; }
+#llamada-no .acciones-grabar { max-height: 92px; }
+#llamada-no .accion { flex-direction: row; font-size: 13px; }
+#llamada-mensaje:empty { display: none; }
+
+/* Pastilla de lo que está en marcha: grabación (coral) o enfoque (verde) */
+.indicadores { display: contents; }
+.vivo { display: none; align-items: center; gap: 6px; height: 22px; padding: 0 9px 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; background: rgba(255, 138, 118, 0.17); color: #ffa494; }
+.vivo i { width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
+.vivo[data-tipo="enfoque"] { background: rgba(126, 224, 181, 0.15); color: var(--acento); }
+.vivo[data-tipo="enfoque"] i { border-radius: 1px 7px 1px 7px; width: 9px; height: 9px; }
+body.vivo-activo .capa.compacta .vivo, body.vivo-activo .barra-sup .vivo { display: inline-flex; }
+body.vivo-activo[data-modo="compacta"] .capa.compacta .caritas { display: none; }
+body.vivo-activo[data-modo="hover"] .capa.compacta .vivo { display: none; }
+.barra-sup .vivo { height: 30px; }
+body.vivo-activo .barra-sup .llamada-app { display: none; }
+/* Llamada y grabación a la vez: Sylvie y la grabación a la izquierda, la llamada a la derecha */
+body.vivo-activo.en-llamada-activa[data-modo="compacta"] .capa.compacta .indicadores { display: flex; flex: 1; align-items: center; justify-content: space-between; margin-left: 8px; }
+body.vivo-activo.en-llamada-activa[data-modo="compacta"] .capa.compacta .vivo { order: -1; }
+#flotante .vivo { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); background: #2a1917; border: 1px solid #5a342c; }
+#flotante .vivo[data-tipo="enfoque"] { background: #13241d; border-color: #2f5a48; }
+body.vivo-activo #flotante .vivo { display: inline-flex; }
+body.vivo-activo.en-llamada-activa #flotante .en-llamada { bottom: auto; top: -6px; }
+
+#grabar-mensaje { line-height: 1.35; }

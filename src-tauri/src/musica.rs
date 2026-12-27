@@ -64,7 +64,7 @@ pub(crate) fn osascript(script: &str) -> Option<String> {
 
 /// ¿El proceso está abierto? (sin abrirlo)
 #[cfg(target_os = "macos")]
-fn abierta(proceso: &str) -> bool {
+pub(crate) fn abierta(proceso: &str) -> bool {
     Command::new("pgrep")
         .args(["-x", proceso])
         .output()
@@ -330,7 +330,18 @@ pub async fn favorito_musica(app_musica: String, cambiar: bool) -> Result<Option
             return crate::spotify::favorito(&id, cambiar).await;
         }
         #[cfg(not(target_os = "macos"))]
-        return Ok(None);
+        {
+            // Windows: la canción que suena se busca por título y artista en Spotify.
+            if !crate::spotify::conectado()? {
+                return Ok(None);
+            }
+            let cancion = tauri::async_runtime::spawn_blocking(actual).await.map_err(|e| e.to_string())?;
+            let Some(cancion) = cancion.filter(|c| c.app == "Spotify") else { return Ok(None) };
+            let Some(id) = crate::spotify::buscar_id(&cancion.titulo, &cancion.artista).await? else {
+                return Ok(None);
+            };
+            return crate::spotify::favorito(&id, cambiar).await;
+        }
     }
     if app_musica != "Apple Music" {
         return Ok(None);

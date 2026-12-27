@@ -4,11 +4,12 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { Mascota, type EstadoMascota } from "./mascota";
 import { ICONOS as ICONOS_APP, tileApp } from "./iconos";
+import { alMostrar, enSilencio, ES_WINDOWS, hayVivo, iniciarUtiles, llamadaCambio } from "./utiles";
 
 // ══ Tipos ═══════════════════════════════════════════════════════
 type Modo = "compacta" | "hover" | "abierta" | "toast" | "cancion" | "aturdida" | "comer";
-type Pestana = "bienvenida" | "inicio" | "claude" | "bandeja" | "conexiones";
-type Toast = null | "aviso" | "listo" | "cancion" | "aturdida" | "reunion" | "airdrop";
+type Pestana = "bienvenida" | "inicio" | "claude" | "utiles" | "bandeja" | "conexiones";
+type Toast = null | "aviso" | "listo" | "cancion" | "aturdida" | "reunion" | "airdrop" | "util";
 type Segmento = "notion" | "calendario" | "tareas" | "reservas";
 type Reserva = { origen: "calendly" | "contentboard"; titulo: string; invitado: string; email: string; inicio: string; fin: string; enlace: string | null };
 type Evento = { titulo: string; inicio: string; fin: string; todo_el_dia: boolean; enlace: string | null; lugar: string | null };
@@ -40,7 +41,7 @@ const TAM_MASCOTA = 96;
 type Esquina = "abajo-der" | "abajo-izq" | "arriba-der" | "arriba-izq";
 type Zona = { x: number; y: number; ancho: number; alto: number };
 const TAMANOS: Record<Modo, { w: number; h: number; r: number }> = {
-  compacta: { w: 180, h: 32, r: 10 }, // en reposo: se esconde detrás del notch de verdad; aparece al pasar el mouse
+  compacta: ES_WINDOWS ? { w: 72, h: 34, r: 14 } : { w: 180, h: 32, r: 10 }, // en reposo: se esconde detrás del notch de verdad; aparece al pasar el mouse
   hover: { w: 348, h: 40, r: 18 },
   abierta: { w: 720, h: 284, r: 30 },
   toast: { w: 580, h: 128, r: 28 },
@@ -103,6 +104,7 @@ const vistas: Record<Pestana, HTMLElement> = {
   bienvenida: $("#v-bienvenida"),
   inicio: $("#v-inicio"),
   claude: $("#v-claude"),
+  utiles: $("#v-utiles"),
   bandeja: $("#v-bandeja"),
   conexiones: $("#v-conexiones"),
 };
@@ -212,8 +214,8 @@ function actualizar() {
   const t =
     modo === "compacta" && estadoAirDrop
       ? { w: 304, h: 44, r: 16 }
-      : modo === "compacta" && llamada
-        ? { w: 352, h: 34, r: 14 } // un poco más ancho para el cronómetro de la llamada
+      : modo === "compacta" && (llamada || hayVivo())
+        ? { w: llamada && hayVivo() ? 500 : 352, h: 34, r: 14 } // más ancho para los cronómetros (llamada, grabación, enfoque)
         : TAMANOS[modo];
   notch.style.width = `${t.w}px`;
   notch.style.height = `${t.h}px`;
@@ -294,6 +296,7 @@ function abrir(p?: Pestana, enfocar = true) {
   abierta = true;
   toast = null;
   if (p) pestana = p;
+  if (pestana === "utiles") alMostrar();
   if (pestana === "inicio" && segmento === "notion") sinLeer = 0;
   actualizar();
   if (enfocar) invoke("enfocar");
@@ -310,6 +313,7 @@ function cerrar(manual = false) {
 
 function irA(p: Pestana) {
   pestana = p;
+  if (p === "utiles") alMostrar();
   if (p === "inicio" && segmento === "notion") sinLeer = 0;
   actualizar();
   if (p === "claude") setTimeout(() => $<HTMLTextAreaElement>("#pedido").focus(), 120);
@@ -317,6 +321,7 @@ function irA(p: Pestana) {
 
 function mostrarToast(tipo: Exclude<Toast, null>, ms = DURACION_TOAST_MS) {
   if (abierta && tipo !== "aturdida") return;
+  if (enSilencio() && (tipo === "aviso" || tipo === "cancion")) return; // Útiles → Enfoque → Sin avisos
   toast = tipo;
   actualizar();
   window.clearTimeout(tToast);
@@ -1375,7 +1380,7 @@ function dibujarBandeja() {
   const contador = $("#contador-bandeja");
   contador.textContent = String(bandeja.length);
   contador.hidden = bandeja.length === 0;
-  $("#texto-airdrop").textContent = bandeja.length ? `Enviar ${bandeja.length} ${bandeja.length === 1 ? "archivo" : "archivos"}` : "Sin archivos";
+  $("#texto-airdrop").textContent = bandeja.length ? `${ES_WINDOWS ? "Copiar" : "Enviar"} ${bandeja.length} ${bandeja.length === 1 ? "archivo" : "archivos"}` : "Sin archivos";
   actualizarCaritas();
 }
 
@@ -1409,7 +1414,7 @@ function dibujarConexiones() {
         boton.className = "conectada";
         boton.addEventListener("click", ajustes("claude"));
       } else if (a.id === "musica") {
-        boton.textContent = "En tu Mac ✓";
+        boton.textContent = "Automática ✓";
         boton.className = "conectada";
         boton.addEventListener("click", () => invoke("abrir_app", { cual: "musica" }));
         tarjeta.title = "Spotify, Apple Music, YouTube y YouTube Music";
@@ -1469,7 +1474,11 @@ document.querySelectorAll<HTMLButtonElement>(".carita").forEach((c) => {
 $("#m-panel-btn").addEventListener("click", () => registrarToque());
 $("#cerrar").addEventListener("click", () => cerrar(true));
 $("#capa-toast").addEventListener("click", () => {
-  if (toast === "listo") abrir("claude");
+  if (toast === "util") {
+    toast = null;
+    actualizar();
+    accionToast();
+  } else if (toast === "listo") abrir("claude");
   else if (toast === "airdrop") abrir("bandeja");
   else if (toast === "reunion" && reunionToast?.enlace) {
     invoke("abrir_enlace", { url: reunionToast.enlace }).catch(console.error);
@@ -1514,10 +1523,40 @@ $<HTMLTextAreaElement>("#pedido").addEventListener("keydown", (e) => {
 });
 $("#cancelar-pedido").addEventListener("click", () => invoke("cancelar_pedido"));
 
-// ══ En llamada (Zoom, Teams, Google Meet) ══════════════════════
+// ══ Útiles (grabar, enfoque, copiado, volumen, llamada): ver utiles.ts ══
+let accionToast: () => void = () => {};
+
+function toastUtil(titulo: string, cuerpo: string, accion: string, alTocar: () => void, ms = DURACION_TOAST_MS) {
+  accionToast = alTocar;
+  $("#toast-titulo").textContent = titulo;
+  $("#toast-cuerpo").textContent = cuerpo;
+  $("#toast-accion").textContent = accion;
+  mostrarToast("util", ms);
+}
+
+iniciarUtiles({
+  visible: () => abierta && pestana === "utiles",
+  abrir: () => abrir("utiles"),
+  cerrar: () => cerrar(true),
+  refrescar: () => {
+    zonaPendiente = true;
+    actualizar();
+  },
+  toast: toastUtil,
+  aBandeja: (ruta) => {
+    if (!bandeja.includes(ruta)) bandeja = [...bandeja, ruta];
+    dibujarBandeja();
+  },
+  verBandeja: () => abrir("bandeja"),
+  feliz: (ms) => (felizHasta = Date.now() + ms),
+  proximaReunion: () => eventos.find((e) => !e.todo_el_dia && new Date(e.fin).getTime() > Date.now()) ?? null,
+});
+
+// ══ En llamada (Zoom, Teams, Google Meet, Discord) ═════════════
 function fijarLlamada(nueva: Llamada) {
   const cambia = !!nueva !== !!llamada;
   llamada = nueva;
+  llamadaCambio(nueva);
   document.body.classList.toggle("en-llamada-activa", !!llamada);
   document.querySelectorAll<HTMLElement>(".llamada-app").forEach((e) => (e.textContent = llamada?.app ?? ""));
   document.querySelectorAll<HTMLElement>(".en-llamada .salir").forEach((e) => (e.hidden = !llamada?.puede_salir));
@@ -1542,10 +1581,7 @@ document.querySelectorAll<HTMLElement>(".en-llamada").forEach((b) => {
     e.stopPropagation();
     const salir = (e.target as HTMLElement).closest("[data-llamada='salir']");
     invoke(salir ? "llamada_salir" : "llamada_volver").catch((error) => {
-      $("#toast-titulo").textContent = "Llamada";
-      $("#toast-cuerpo").textContent = String(error);
-      $("#toast-accion").textContent = "";
-      mostrarToast("aviso", 3500);
+      toastUtil("Llamada", String(error), "", () => {});
     });
   });
 });
@@ -1576,8 +1612,21 @@ listen<{ estado: "enviado" | "cancelado" | "error"; mensaje: string }>("airdrop"
   mostrarToast("airdrop");
 });
 
+/** Copia los archivos de la bandeja, para pegarlos donde quieras. */
+async function copiarBandeja() {
+  if (!bandeja.length) return;
+  try {
+    await invoke("copiar_archivos", { rutas: bandeja });
+    $("#mensaje-bandeja").textContent = `Copiado. Pégalo con ${ES_WINDOWS ? "Ctrl + V" : "⌘V"} donde quieras.`;
+  } catch (error) {
+    $("#mensaje-bandeja").textContent = String(error);
+  }
+}
+$("#copiar-bandeja").addEventListener("click", copiarBandeja);
+
 $("#enviar-airdrop").addEventListener("click", async () => {
   if (!bandeja.length) return;
+  if (ES_WINDOWS) return copiarBandeja(); // en Windows no hay AirDrop
   try {
     await invoke("enviar_por_airdrop", { rutas: bandeja });
     $("#mensaje-bandeja").textContent = "Elige a quién enviarlo en la ventana de AirDrop…";
@@ -1814,6 +1863,10 @@ async function revisarInactividad() {
 
 // ══ Arranque ═══════════════════════════════════════════════════
 async function iniciar() {
+  if (ES_WINDOWS) {
+    $("#titulo-airdrop").textContent = "Copiar";
+    $("#sin-bandeja").innerHTML = "Arrastra archivos sobre Sylvie para dejarlos aquí<br />y copiarlos todos juntos.";
+  }
   invoke<Llamada>("llamada_actual").then(fijarLlamada).catch(() => {});
   try {
     const a = await invoke<{ apariencia?: string; esquina?: string }>("leer_ajustes");

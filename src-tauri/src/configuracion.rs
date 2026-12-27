@@ -33,6 +33,8 @@ pub struct Ajustes {
     pub contentboard: bool,
     /// Tamaño de Sylvie en % (70 a 100). En Windows empieza más chica: la pantalla suele tener zoom.
     pub tamano: u32,
+    /// Guardar el historial de lo que copias (solo en memoria). Apagado hasta que tú lo actives.
+    pub portapapeles: bool,
 }
 
 /// Tamaño inicial: 100 % en Mac; 80 % en Windows.
@@ -51,6 +53,7 @@ impl Default for Ajustes {
             youtube: true,
             contentboard: false,
             tamano: TAMANO_INICIAL,
+            portapapeles: false,
         }
     }
 }
@@ -182,6 +185,7 @@ pub fn leer_ajustes(app: AppHandle) -> Ajustes {
 
 #[tauri::command]
 pub fn guardar_ajustes(app: AppHandle, ajustes: Ajustes) -> Result<Ajustes, String> {
+    let antes = leer(&app);
     let ajustes = Ajustes {
         intervalo_minutos: ajustes.intervalo_minutos.clamp(1, 120),
         bases: ajustes.bases,
@@ -199,9 +203,9 @@ pub fn guardar_ajustes(app: AppHandle, ajustes: Ajustes) -> Result<Ajustes, Stri
         youtube: ajustes.youtube,
         contentboard: ajustes.contentboard,
         tamano: ajustes.tamano.clamp(70, 100),
+        portapapeles: antes.portapapeles, // se activa desde el notch, no desde esta ventana
     };
     crate::navegador::fijar_activo(ajustes.youtube);
-    let antes = leer(&app);
     guardar(&app, &ajustes)?;
     let _ = app.emit("ajustes-cambiados", ());
     if antes.apariencia != ajustes.apariencia || antes.esquina != ajustes.esquina {

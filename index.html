@@ -16,6 +16,7 @@
       </button>
       <div class="barra-airdrop" aria-hidden="true"><i></i></div>
       <button class="en-llamada" type="button" data-llamada="volver" title="Volver a la llamada"><i class="punto-rojo"></i><b class="llamada-tiempo">0:00</b></button>
+      <button class="vivo" type="button"><i></i><b></b></button>
       <span class="caritas">
         <button class="carita" type="button" data-id="notion" title="Abrir Notion" aria-label="Abrir Notion"></button>
         <button class="carita" type="button" data-id="claude" title="Pedirle algo a Claude" aria-label="Pedirle algo a Claude"></button>
@@ -34,7 +35,10 @@
              Clic en Sylvie o en el fondo = abrir el panel. Clic en una carita = su acción. -->
         <div id="capa-compacta" class="capa compacta">
           <button id="abrir-compacta" class="nb" type="button" aria-label="Abrir Sylvie"><canvas id="m-compacta" class="m32"></canvas></button>
-          <button class="en-llamada" type="button" data-llamada="volver" title="Volver a la llamada"><i class="punto-rojo"></i><b class="llamada-tiempo">0:00</b></button>
+          <span class="indicadores">
+            <button class="en-llamada" type="button" data-llamada="volver" title="Volver a la llamada"><i class="punto-rojo"></i><b class="llamada-tiempo">0:00</b></button>
+            <button class="vivo" type="button"><i></i><b></b></button>
+          </span>
           <span class="caritas">
             <button class="carita" type="button" data-id="notion" title="Abrir Notion" aria-label="Abrir Notion"></button>
             <button class="carita" type="button" data-id="claude" title="Pedirle algo a Claude" aria-label="Pedirle algo a Claude"></button>
@@ -110,12 +114,16 @@
               <button class="pastilla" type="button" data-pestana="claude">
                 <svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-6 4z"></path></svg><span>Claude</span>
               </button>
+              <button class="pastilla" type="button" data-pestana="utiles">
+                <svg viewBox="0 0 24 24"><path d="M12 21v-9"></path><path d="M12 13c0-4 2.5-6.5 7.5-6.5 0 4.5-2.5 7-7.5 7z"></path><path d="M12 10.5C12 7 9.5 4.5 4.5 4.5c0 4 2.5 6.5 7.5 6.5z"></path></svg><span>Útiles</span>
+              </button>
               <button class="pastilla" type="button" data-pestana="bandeja">
                 <svg viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3z"></path><path d="M3 13h5l1.5 2h5L16 13h5"></path></svg><span>Bandeja</span><b id="contador-bandeja" class="contador" hidden></b>
               </button>
             </div>
             <div class="hueco-notch" aria-hidden="true"></div>
             <div class="grupo der">
+              <button class="vivo" type="button"><i></i><b></b></button>
               <button class="en-llamada" type="button" data-llamada="volver" title="Volver a la llamada"><i class="punto-rojo"></i><span class="llamada-app"></span>&nbsp;<b class="llamada-tiempo">0:00</b><span class="salir" data-llamada="salir" title="Salir de la llamada" hidden>×</span></button>
               <button class="pastilla" type="button" data-pestana="conexiones">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"></path></svg><span>Conexiones</span>
@@ -231,7 +239,7 @@
           <section id="v-bandeja" class="vista bandeja" hidden>
             <button id="enviar-airdrop" class="tarjeta airdrop" type="button" aria-label="Enviar por AirDrop">
               <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="1.6"></circle><path d="M8.8 16.2a4.5 4.5 0 1 1 6.4 0"></path><path d="M6 19a8.5 8.5 0 1 1 12 0"></path></svg>
-              <span class="t-titulo">AirDrop</span>
+              <span id="titulo-airdrop" class="t-titulo">AirDrop</span>
               <span id="texto-airdrop" class="t-mini">Sin archivos</span>
             </button>
             <div id="zona" class="zona">
@@ -247,7 +255,104 @@
               <div id="lista-bandeja" class="archivos"></div>
               <div id="acciones-bandeja" class="fila-der" hidden>
                 <span id="mensaje-bandeja" class="t-mini"></span>
+                <button id="copiar-bandeja" class="boton-sec" type="button" title="Para pegarlos en WhatsApp, Discord, un correo…">Copiar</button>
                 <button id="vaciar-bandeja" class="boton-sec" type="button">Vaciar</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Útiles: grabar, enfoque, copiado, volumen y llamada (src/utiles.ts) -->
+          <section id="v-utiles" class="vista utiles" hidden>
+            <nav class="riel" aria-label="Útiles">
+              <button type="button" data-util="grabar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="3.5" class="relleno"></circle></svg>Grabar</button>
+              <button type="button" data-util="enfoque"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"></circle><path d="M12 9v4l2.5 2M9.5 2.5h5"></path></svg>Enfoque</button>
+              <button type="button" data-util="copiado"><svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"></rect><path d="M15.5 5.5V5A1.5 1.5 0 0 0 14 3.5H5.5A2 2 0 0 0 3.5 5.5V14a1.5 1.5 0 0 0 1.5 1.5h.5"></path></svg>Copiado</button>
+              <button type="button" data-util="volumen"><svg viewBox="0 0 24 24"><path d="M6 4v5M6 14v6M12 4v9M12 18v2M18 4v2M18 11v9"></path><circle cx="6" cy="11.5" r="2"></circle><circle cx="12" cy="15.5" r="2"></circle><circle cx="18" cy="8.5" r="2"></circle></svg>Volumen</button>
+              <button type="button" data-util="llamada"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12" height="11" rx="2.5"></rect><path d="M15 11l6-3.5v9L15 13z"></path></svg>Llamada</button>
+            </nav>
+            <div class="tarjeta util">
+
+              <div id="u-grabar" class="util-caja">
+                <div id="grabar-reposo" class="util-caja">
+                  <div class="acciones-grabar">
+                    <button id="grabar-voz" class="accion voz" type="button"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"></path></svg>Nota<br />de voz</button>
+                    <button id="grabar-pantalla" class="accion video" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2.5"></rect><path d="M8.5 20.5h7"></path><circle cx="12" cy="10.7" r="2.5" class="relleno"></circle></svg>Grabar<br />pantalla</button>
+                    <span class="raya"></span>
+                    <button class="accion foto" type="button" data-captura="area"><svg viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"></path></svg><span class="solo-mac">Captura de<br />una parte</span><span class="solo-win">Captura</span></button>
+                    <button class="accion foto solo-mac" type="button" data-captura="ventana"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"></rect><path d="M3.5 9.5h17"></path></svg>Captura de<br />una ventana</button>
+                    <button class="accion foto solo-mac" type="button" data-captura="pantalla"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2.5"></rect><path d="M8.5 20.5h7"></path></svg>Captura<br />completa</button>
+                  </div>
+                  <div class="pie-util">
+                    <span id="grabar-mensaje" class="t-mini"></span>
+                    <label class="interruptor solo-mac"><input id="con-voz" type="checkbox" checked /><i></i>Video con mi voz</label>
+                  </div>
+                </div>
+                <div id="grabar-activa" class="util-caja" hidden>
+                  <div class="fila-entre"><span id="grabar-que" class="t-titulo"></span><b id="grabar-tiempo" class="cifra">0:00</b></div>
+                  <canvas id="enredadera" class="enredadera"></canvas>
+                  <p id="grabar-pantalla-nota" class="vacio centro">Cierra el panel y sigue con lo tuyo.<br />Toca el tiempo en el notch para terminar.</p>
+                  <div class="pie-util">
+                    <button id="grabar-descartar" class="boton-sec" type="button">Borrar</button>
+                    <span class="fila-der"><button id="grabar-pausa" class="boton-sec" type="button">Pausa</button><button id="grabar-guardar" class="boton-pri" type="button">Guardar</button></span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="u-enfoque" class="util-caja enfoque" hidden>
+                <canvas id="planta" class="planta" width="24" height="24"></canvas>
+                <div class="util-caja">
+                  <div class="fila-entre"><b id="enfoque-tiempo" class="cifra grande">25:00</b><span id="enfoque-hoy" class="t-mini"></span></div>
+                  <span id="enfoque-fase" class="t-cuerpo"></span>
+                  <div id="enfoque-minutos" class="chips">
+                    <button type="button" data-min="15">15 min</button><button type="button" data-min="25">25 min</button><button type="button" data-min="45">45 min</button><button type="button" data-min="60">1 hora</button>
+                  </div>
+                  <div class="pie-util">
+                    <span id="enfoque-opciones" class="opciones-enfoque">
+                      <label class="interruptor"><input id="enfoque-notch" type="checkbox" checked /><i></i>Ver en el notch</label>
+                      <label class="interruptor"><input id="enfoque-silencio" type="checkbox" checked /><i></i>Sin avisos</label>
+                    </span>
+                    <span class="fila-der"><button id="enfoque-fin" class="boton-sec" type="button" hidden>Terminar</button><button id="enfoque-ir" class="boton-pri" type="button">Empezar</button></span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="u-copiado" class="util-caja" hidden>
+                <div id="copiado-apagado" class="util-caja centrado">
+                  <span class="t-titulo">¿Guardo lo que copias?</span>
+                  <p class="vacio centro">Así vuelves a copiarlo con un clic. Queda solo en la memoria de tu compu<br />y se borra al cerrar Sylvie. Las contraseñas marcadas como privadas no se guardan.</p>
+                  <button id="copiado-activar" class="boton-pri" type="button">Activar</button>
+                </div>
+                <div id="copiado-lista" class="util-caja" hidden>
+                  <div class="fila-entre">
+                    <div id="copiado-filtros" class="chips"><button type="button" data-filtro="todo">Todo</button><button type="button" data-filtro="texto">Textos</button><button type="button" data-filtro="enlace">Enlaces</button><button type="button" data-filtro="imagen">Imágenes y archivos</button></div>
+                    <span class="fila-der"><button id="copiado-limpiar" class="enlace-btn" type="button">Limpiar</button><button id="copiado-apagar" class="enlace-btn" type="button">Apagar</button></span>
+                  </div>
+                  <ul id="copias" class="lista copias"></ul>
+                  <p id="sin-copias" class="vacio centro"></p>
+                </div>
+              </div>
+
+              <div id="u-volumen" class="util-caja" hidden>
+                <ul id="canales" class="lista canales"></ul>
+                <span id="volumen-nota" class="t-mini"></span>
+              </div>
+
+              <div id="u-llamada" class="util-caja" hidden>
+                <div id="llamada-si" class="util-caja" hidden>
+                  <div class="fila-entre"><span class="t-titulo grande"><i class="punto-rojo"></i> <span id="llamada-nombre"></span></span><b id="llamada-dura" class="cifra">0:00</b></div>
+                  <button id="llamada-mic" class="boton-mic" type="button"></button>
+                  <div class="pie-util"><span class="t-mini">Silencia el micrófono de toda la compu, sirve en cualquier llamada.</span>
+                    <span class="fila-der"><button id="llamada-volver" class="boton-sec" type="button">Volver</button><button id="llamada-salir" class="boton-sec peligro" type="button">Salir</button></span></div>
+                </div>
+                <div id="llamada-no" class="util-caja">
+                  <div id="llamada-proxima" class="proxima"><span class="t-col"><span class="t-mini">Tu próxima reunión</span><span id="proxima-titulo" class="t-titulo"></span><span id="proxima-hora" class="t-mini"></span></span><button id="proxima-unirse" class="boton-pri" type="button">Unirse</button></div>
+                  <div class="acciones-grabar">
+                    <button id="meet-nueva" class="accion voz" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="12" height="11" rx="2.5"></rect><path d="M15 11l6-3.5v9L15 13zM9 9.5v5M6.5 12h5"></path></svg>Crear un Meet</button>
+                    <button id="abrir-discord" class="accion foto" type="button"><svg viewBox="0 0 24 24"><path d="M4 13a8 8 0 0 1 16 0"></path><rect x="3" y="13" width="4.5" height="7" rx="2"></rect><rect x="16.5" y="13" width="4.5" height="7" rx="2"></rect></svg>Abrir Discord</button>
+                  </div>
+                  <span class="t-mini">Cuando entres a Meet, Zoom, Teams o Discord, aquí aparecen los controles.</span>
+                </div>
+                <span id="llamada-mensaje" class="t-mini tarde"></span>
               </div>
             </div>
           </section>
